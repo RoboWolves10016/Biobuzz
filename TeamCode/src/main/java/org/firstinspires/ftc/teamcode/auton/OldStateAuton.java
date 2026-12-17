@@ -1,10 +1,9 @@
 package org.firstinspires.ftc.teamcode.auton;
 
-import com.pedropathing.utils.Timer;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-public abstract class StateAuton extends OpMode {
+public abstract class OldStateAuton extends OpMode {
     protected int state = 0;
     protected ElapsedTime autonTimer;
     protected ElapsedTime stateTimer;

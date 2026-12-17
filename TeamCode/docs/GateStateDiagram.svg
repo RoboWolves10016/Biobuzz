@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="640" viewBox="0 0 1260 640" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="1260" height="640" fill="#ffffff"/>
+
+  <text x="630" y="30" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">Gate State Machine</text>
+
+  <!-- Single-shot group -->
+  <rect x="560" y="90" width="650" height="170" rx="14" fill="#eef4fb" stroke="#7a9cc6" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="578" y="112" font-size="13" font-style="italic" fill="#4a6a94">Single-shot sequence — always completes once started</text>
+
+  <!-- Initial state -->
+  <circle cx="130" cy="180" r="9" fill="#333"/>
+  <line x1="139" y1="180" x2="178" y2="180" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- States -->
+  <g font-size="12" fill="#333" text-anchor="middle">
+    <rect x="180" y="140" width="160" height="80" rx="12" fill="#e6e6e6" stroke="#555" stroke-width="2"/>
+    <text x="260" y="168" font-size="16" font-weight="bold">CLOSED</text>
+    <text x="260" y="190">lower: closed</text>
+    <text x="260" y="206">upper: open</text>
+
+    <rect x="180" y="420" width="160" height="80" rx="12" fill="#d7f0d7" stroke="#3c8a3c" stroke-width="2"/>
+    <text x="260" y="448" font-size="16" font-weight="bold">AUTO</text>
+    <text x="260" y="470">lower: open</text>
+    <text x="260" y="486">upper: open</text>
+
+    <rect x="580" y="140" width="150" height="80" rx="12" fill="#ffffff" stroke="#3d6aa8" stroke-width="2"/>
+    <text x="655" y="168" font-size="16" font-weight="bold">PRE_SINGLE</text>
+    <text x="655" y="190">lower: closed</text>
+    <text x="655" y="206" font-weight="bold">upper: closed</text>
+
+    <rect x="810" y="140" width="150" height="80" rx="12" fill="#ffffff" stroke="#3d6aa8" stroke-width="2"/>
+    <text x="885" y="168" font-size="16" font-weight="bold">SINGLE</text>
+    <text x="885" y="190" font-weight="bold">lower: open</text>
+    <text x="885" y="206">upper: closed</text>
+
+    <rect x="1040" y="140" width="150" height="80" rx="12" fill="#ffffff" stroke="#3d6aa8" stroke-width="2"/>
+    <text x="1115" y="168" font-size="16" font-weight="bold">POST_SINGLE</text>
+    <text x="1115" y="190" font-weight="bold">lower: closed</text>
+    <text x="1115" y="206">upper: closed</text>
+  </g>
+
+  <!-- Transitions -->
+  <g stroke="#333" stroke-width="2" fill="none" marker-end="url(#arr)">
+    <line x1="340" y1="180" x2="578" y2="180"/>
+    <line x1="730" y1="180" x2="808" y2="180"/>
+    <line x1="960" y1="180" x2="1038" y2="180"/>
+    <path d="M1115,140 V62 H260 V138"/>
+    <line x1="225" y1="220" x2="225" y2="418"/>
+    <line x1="295" y1="420" x2="295" y2="222"/>
+    <path d="M340,445 C420,430 420,490 342,476"/>
+  </g>
+
+  <!-- Transition labels -->
+  <g font-size="12" fill="#222">
+    <text x="455" y="156" text-anchor="middle" font-weight="bold">single() rising edge</text>
+    <text x="455" y="171" text-anchor="middle" font-weight="bold">&amp; launcher ready</text>
+    <text x="455" y="198" text-anchor="middle" fill="#666">(checked before auto)</text>
+
+    <text x="769" y="166" text-anchor="middle" font-weight="bold">t &gt; 0.05 s</text>
+    <text x="999" y="166" text-anchor="middle" font-weight="bold">t &gt; 0.3 s</text>
+
+    <rect x="560" y="44" width="260" height="34" fill="#ffffff"/>
+    <text x="690" y="58" text-anchor="middle" font-weight="bold">t &gt; 0.05 s</text>
+    <text x="690" y="73" text-anchor="middle" fill="#666">upper reopens, balls drop onto lower</text>
+
+    <text x="215" y="312" text-anchor="end" font-weight="bold">wantedState == AUTO</text>
+    <text x="215" y="327" text-anchor="end" font-weight="bold">&amp; launcher ready</text>
+
+    <text x="305" y="312" font-weight="bold">t ≥ 1.0 s</text>
+    <text x="305" y="327" font-weight="bold">&amp; wantedState ≠ AUTO</text>
+
+    <text x="420" y="455" font-weight="bold">stay while</text>
+    <text x="420" y="470">t &lt; 1.0 s (min auto time)</text>
+    <text x="420" y="485">OR wantedState == AUTO</text>
+  </g>
+
+  <!-- Legend -->
+  <line x1="40" y1="540" x2="1220" y2="540" stroke="#ccc"/>
+  <g font-size="12" fill="#444">
+    <text x="40" y="562"><tspan font-weight="bold">t</tspan> = time in current state (stateTimer, reset on every transition). Times are WolfKit tunables: GatePreSingleTime 0.05 · GateSingleTime 0.3 · GatePostSingleTime 0.05 · GateMinAutoTime 1.0</text>
+    <text x="40" y="582"><tspan font-weight="bold">open() / close()</tspan> only set wantedState — they never interrupt the single-shot sequence or the minimum auto time.</text>
+    <text x="40" y="602"><tspan font-weight="bold">forceOpen()</tspan> (autons) jumps any state → AUTO, skipping the launcher-ready check and the min auto time.  <tspan font-weight="bold">UseGateOverride</tspan> affects the lower gate only.</text>
+    <text x="40" y="622"><tspan font-weight="bold">single()</tspan> presses outside CLOSED or while the launcher isn't ready are ignored (not queued).</text>
+  </g>
+</svg>

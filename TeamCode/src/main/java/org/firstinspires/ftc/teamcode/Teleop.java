@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
-import static org.firstinspires.ftc.teamcode.Constants.closedBobbyPos;
+import static org.firstinspires.ftc.teamcode.Constants.kGateClosedPos;
 import static org.firstinspires.ftc.teamcode.Constants.kCloseLeftZeroPose;
 import static org.firstinspires.ftc.teamcode.Constants.kCloseRightZeroPose;
 import static org.firstinspires.ftc.teamcode.Constants.kF;
@@ -9,9 +9,10 @@ import static org.firstinspires.ftc.teamcode.Constants.kFarRightZeroPose;
 import static org.firstinspires.ftc.teamcode.Constants.kLeftCellPose;
 import static org.firstinspires.ftc.teamcode.Constants.kP;
 import static org.firstinspires.ftc.teamcode.Constants.kRightCellPose;
+import static org.firstinspires.ftc.teamcode.Constants.kSpatulaDownPos;
 import static org.firstinspires.ftc.teamcode.Constants.kSpatulaUpPos;
 import static org.firstinspires.ftc.teamcode.Constants.kV;
-import static org.firstinspires.ftc.teamcode.Constants.openBobbyPos;
+import static org.firstinspires.ftc.teamcode.Constants.kGateOpenPos;
 import static org.firstinspires.ftc.teamcode.pedro.Constants.createFused;
 
 import com.pedropathing.drivetrain.DrivePowers;
@@ -20,6 +21,7 @@ import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Vector2D;
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.robowolves.wolfkit.Logged;
@@ -31,16 +33,17 @@ import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 import com.seattlesolvers.solverslib.hardware.servos.ServoEx;
 
 
-import org.firstinspires.ftc.teamcode.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.Intake;
 
 
 import java.util.List;
 
+@Disabled
 @TeleOp(name="Teleop", group="OCCRA")
 public class Teleop extends OpMode {
     RobotState robotState = RobotState.getInstance();
     private Follower drivetrain;
-    private MotorEx intake;
+    private Intake intake;
     private MotorEx launcher1;
     private MotorEx launcher2;
     private ServoEx gateBobby;
@@ -81,15 +84,12 @@ public class Teleop extends OpMode {
         launcher2.setRunMode(Motor.RunMode.RawPower);
         launcher2.setInverted(false);
 
-        intake = new MotorEx(hardwareMap, "intake", Motor.GoBILDA.BARE);
-        intake.setRunMode(Motor.RunMode.RawPower);
-        intake.setInverted(true);
-        intake.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
+        intake = new Intake(hardwareMap, telemetry);
 
         gateBobby = new ServoEx(hardwareMap, "Bobby");
 
         spatula = new ServoEx(hardwareMap, "spatula");
-        spatula.setCachingTolerance(0.01);
+        spatula.setCachingTolerance(0.001);
 //        apiary = new Apiary(
 //                hardwareMap,
 //                "limelight",
@@ -146,27 +146,31 @@ public class Teleop extends OpMode {
         launcher1.set(power);
         launcher2.set(power);
 
-        double intakePower = WolfKit.tunable("IntakePower", 0);
-        if (gamepad2.left_trigger > 0.1) {
-            intakePower = 1;
+        if (gamepad2.x) {
+            intake.blip();
+        } else if (gamepad2.left_trigger > 0.1) {
+            intake.intake();
         } else if (gamepad2.left_bumper) {
-            intakePower = -1;
+            intake.exhaust();
+        } else if (gamepad2.a) {
+            intake.store();
+        } else {
+            intake.idle();
         }
-        intake.set(intakePower);
 
 
-        boolean wasAlreadyOpen = gateBobby.get() == openBobbyPos;
-        double gateTarget = closedBobbyPos;
+        boolean wasAlreadyOpen = gateBobby.get() == kGateOpenPos;
+        double gateTarget = kGateClosedPos;
         if ((gamepad2.right_bumper || gamepad2.right_trigger > 0.1)
                 && targetRpm != 0
                 && (Math.abs(targetRpm - launcherRpm) < 50
                 || wasAlreadyOpen)
         ) {
-            gateTarget = openBobbyPos;
+            gateTarget = kGateOpenPos;
         }
 
         boolean servoOverride = WolfKit.tunable("ServoOverride", false);
-        if (servoOverride) gateTarget = WolfKit.tunable("ServoTarget", openBobbyPos);
+        if (servoOverride) gateTarget = WolfKit.tunable("ServoTarget", kGateOpenPos);
         gateBobby.set(gateTarget);
 
         double turn = -gamepad1.right_stick_x;
@@ -183,14 +187,19 @@ public class Teleop extends OpMode {
             turn = aimController.calculate(0, headingError);
         }
 
+        double scalar = 1.0;
+        if (spatula.get() == kSpatulaDownPos) scalar = 0.5;
         DrivePowers fieldCentric = ManualDrive.fieldCentric(
-                -gamepad1.left_stick_y,
-                -gamepad1.left_stick_x,
-                turn,
+                -gamepad1.left_stick_y * scalar,
+                -gamepad1.left_stick_x * scalar,
+                turn * scalar,
                 drivetrain.pose().heading());
 
         if (gamepad1.left_trigger_pressed) {
-            drivetrain.manual(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x);
+            drivetrain.manual(
+                    -gamepad1.left_stick_y * scalar,
+                    -gamepad1.left_stick_x * scalar,
+                    -gamepad1.right_stick_x * scalar);
         } else {
             drivetrain.manual(fieldCentric);
         }
@@ -215,13 +224,15 @@ public class Teleop extends OpMode {
         }
 
         if (WolfKit.tunable("SpatulaOverride", false)) {
-            spatulaTarget = WolfKit.tunable("SpatulaOverridePos", 0.5);
+            spatulaTarget = WolfKit.tunable("SpatulaOverridePos", kSpatulaDownPos);
         }
         spatula.set(spatulaTarget);
+
+        intake.run();
     }
 
     @Override
     public void stop() {
-//        apiary.stop();
+
     }
 }

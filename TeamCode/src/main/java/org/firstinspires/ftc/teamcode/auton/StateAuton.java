@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-public abstract class NewStateAuton extends OpMode {
+public abstract class StateAuton extends OpMode {
     /** Build every state, link them with then(), and return the first state. */
     protected abstract AutonState buildStates();
 
@@ -31,7 +31,7 @@ public abstract class NewStateAuton extends OpMode {
     // =====================================================
     //  TUNING
     // =====================================================
-    protected static final double FIRE_SECONDS = 1.0;
+    protected static final double FIRE_SECONDS = 1;
     protected static final double SPIN_UP_TIMEOUT = 1.5;
 
     // =====================================================
@@ -80,7 +80,7 @@ public abstract class NewStateAuton extends OpMode {
                 .timeout(FIRE_SECONDS);
     }
 
-    protected AutonState wait(double waitTime) {
+    protected AutonState waitState(double waitTime) {
         return new AutonState()
                 .timeout(waitTime);
     }
@@ -117,6 +117,7 @@ public abstract class NewStateAuton extends OpMode {
     public final void init_loop() {
         for (String warning : warnings) telemetry.addLine("WARNING: " + warning);
         settings();
+        telemetry.update();
     }
 
     @Override
@@ -141,6 +142,8 @@ public abstract class NewStateAuton extends OpMode {
 //                top.action().run();
 //
 //            }
+
+            current.runPeriodic();
             boolean timedOut = current.timedOut(stateTime());
             if (done || timedOut) {
 //                current.callbacks().forEach(c -> c.action().run());
@@ -149,13 +152,20 @@ public abstract class NewStateAuton extends OpMode {
             }
         }
         telemetry.addData("State", current == null ? "DONE" : current.toString());
+        limelight.run();
         drivetrain.run();
         intake.run();
         spatula.run();
         gate.run();
         launcher.run();
-        limelight.run();
         telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        intake.stop();
+        spatula.lift();
+        gate.close();
     }
 
 

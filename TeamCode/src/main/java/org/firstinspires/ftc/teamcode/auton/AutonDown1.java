@@ -1,10 +1,10 @@
 package org.firstinspires.ftc.teamcode.auton;
 
-import static org.firstinspires.ftc.teamcode.Constants.closedBobbyPos;
+import static org.firstinspires.ftc.teamcode.Constants.kGateClosedPos;
 import static org.firstinspires.ftc.teamcode.Constants.kF;
 import static org.firstinspires.ftc.teamcode.Constants.kP;
 import static org.firstinspires.ftc.teamcode.Constants.kV;
-import static org.firstinspires.ftc.teamcode.Constants.openBobbyPos;
+import static org.firstinspires.ftc.teamcode.Constants.kGateOpenPos;
 
 import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Autonomous(name="DOWN 1 Tip", group="OCCRA")
-public class AutonDown1 extends StateAuton {
+public class AutonDown1 extends OldStateAuton {
     private final RobotState robotState = RobotState.getInstance();
     private MotorEx intake;
     private MotorEx launcher1;
@@ -69,18 +69,19 @@ public class AutonDown1 extends StateAuton {
     public void loop() {
         switch (state) {
             case -1:
+                gateBobby.set(kGateClosedPos);
                 if (stateTimer.seconds() > delay) advanceState();
                 break;
             case 0:
-                gateBobby.set(closedBobbyPos);
+                gateBobby.set(kGateClosedPos);
                 targetRpm = 3200;
                 advanceState();
                 break;
             case 1:
-                if (Math.abs(launcherRpm - targetRpm) < 50) advanceState();
+                if (Math.abs(launcherRpm - targetRpm) < 50 && stateTimer.seconds() > 2) advanceState();
                 break;
             case 2:
-                gateBobby.set(openBobbyPos);
+                gateBobby.set(kGateOpenPos);
                 if (stateTimer.seconds() > 1) {
                     advanceState();
                     drivetrain.follow(AutonPaths.downStartToPark);

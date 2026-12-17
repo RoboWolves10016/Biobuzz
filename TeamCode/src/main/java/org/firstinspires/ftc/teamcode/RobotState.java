@@ -1,6 +1,10 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.pedropathing.math.Pose;
+import com.pedropathing.math.Vector2D;
+
+import lombok.Getter;
+import lombok.Setter;
 
 public class RobotState {
     private static RobotState instance = null;
@@ -9,11 +13,13 @@ public class RobotState {
         return instance;
     }
 
-    private Pose robotPose = Pose.zero();
-    public void setPose(Pose pose) {
-        robotPose = pose;
-    }
-    public Pose getPose() {
-        return robotPose;
-    }
+    @Getter @Setter
+    private Pose pose = Pose.zero();
+
+    @Getter @Setter
+    private boolean isLauncherReady = false;
+
+    @Getter @Setter
+    private Vector2D vectorToHive;
+
 }
